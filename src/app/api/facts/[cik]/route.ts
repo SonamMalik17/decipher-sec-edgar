@@ -16,27 +16,13 @@ export async function GET(
   try {
     const padded = padCik(cik);
     const facts = await fetchCompanyFacts(padded);
-
-    const metrics = {} as Record<
-      MetricKey,
-      { rows: ReturnType<typeof buildMetricRows>["rows"]; conceptName: string | null; label: string | null }
-    >;
-
-    for (const m of METRICS) {
-      metrics[m] = buildMetricRows(facts, m);
-    }
+    const metrics = Object.fromEntries(
+      METRICS.map((m) => [m, buildMetricRows(facts, m)])
+    );
 
     return NextResponse.json(
-      {
-        cik: padded,
-        entityName: facts.entityName,
-        metrics,
-      },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=3600",
-        },
-      }
+      { cik: padded, entityName: facts.entityName, metrics },
+      { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=3600" } }
     );
   } catch (err) {
     if (err instanceof SecError) {

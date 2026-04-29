@@ -76,40 +76,29 @@ const METRIC_CONCEPTS: Record<MetricKey, string[]> = {
   Liabilities: ["Liabilities"],
 };
 
-const collectConcepts = (
-  facts: CompanyFacts,
-  candidates: string[]
-): { concept: FactConcept; name: string }[] => {
+const collectConcepts = (facts: CompanyFacts, candidates: string[]) => {
   const usGaap = facts.facts?.["us-gaap"];
   if (!usGaap) return [];
-  const found: { concept: FactConcept; name: string }[] = [];
-  for (const name of candidates) {
-    const concept = usGaap[name];
-    if (concept && concept.units) {
-      found.push({ concept, name });
-    }
-  }
-  return found;
+  return candidates
+    .map((name) => ({ name, concept: usGaap[name] }))
+    .filter((x): x is { name: string; concept: FactConcept } => Boolean(x.concept?.units));
 };
 
-const pickUnit = (concept: FactConcept): { unit: string; entries: FactConcept["units"][string] } | null => {
-  const preferred = ["USD", "USD/shares", "shares"];
-  for (const u of preferred) {
+const pickUnit = (concept: FactConcept) => {
+  for (const u of ["USD", "USD/shares", "shares"]) {
     if (concept.units[u]) return { unit: u, entries: concept.units[u] };
   }
-  const first = Object.keys(concept.units)[0];
-  if (!first) return null;
-  return { unit: first, entries: concept.units[first] };
+  const [first] = Object.keys(concept.units);
+  return first ? { unit: first, entries: concept.units[first] } : null;
 };
 
-const daysBetween = (a: string, b: string) => {
-  const ms = new Date(b).getTime() - new Date(a).getTime();
-  return ms / (1000 * 60 * 60 * 24);
+const daysBetween = (a: string, b: string) =>
+  (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
+
+const isMoreRecent = (a: MetricRow, b: MetricRow) => {
+  if (a.end !== b.end) return a.end > b.end;
+  return a.filed > b.filed;
 };
-
-const yearOf = (iso: string) => Number(iso.slice(0, 4));
-
-const INCOME_STATEMENT_METRICS = new Set<MetricKey>(["Revenues"]);
 
 export const buildMetricRows = (
   facts: CompanyFacts,
@@ -118,31 +107,23 @@ export const buildMetricRows = (
   const concepts = collectConcepts(facts, METRIC_CONCEPTS[metric]);
   if (!concepts.length) return { rows: [], conceptName: null, label: null };
 
-  const isIncome = INCOME_STATEMENT_METRICS.has(metric);
-  const byYear = new Map<number, MetricRow & { conceptName: string }>();
-  let primaryName: string | null = null;
-  let primaryLabel: string | null = null;
+  const isIncome = metric === "Revenues";
+  const byYear = new Map<number, MetricRow>();
 
-  for (const { concept, name } of concepts) {
+  for (const { concept } of concepts) {
     const unit = pickUnit(concept);
     if (!unit) continue;
-    if (!primaryName) {
-      primaryName = name;
-      primaryLabel = concept.label ?? null;
-    }
 
     for (const e of unit.entries) {
       if (e.form !== "10-K" && e.form !== "10-K/A") continue;
-
       if (isIncome) {
         if (!e.start) continue;
         const span = daysBetween(e.start, e.end);
         if (span < 340 || span > 380) continue;
       }
 
-      const year = yearOf(e.end);
-      const existing = byYear.get(year);
-      const candidate: MetricRow & { conceptName: string } = {
+      const year = Number(e.end.slice(0, 4));
+      const row: MetricRow = {
         fy: year,
         fp: e.fp,
         end: e.end,
@@ -150,31 +131,19 @@ export const buildMetricRows = (
         form: e.form,
         value: e.val,
         unit: unit.unit,
-        conceptName: name,
       };
 
-      if (!existing) {
-        byYear.set(year, candidate);
-        continue;
-      }
-
-      const existingEnd = new Date(existing.end).getTime();
-      const candidateEnd = new Date(e.end).getTime();
-      if (candidateEnd > existingEnd) {
-        byYear.set(year, candidate);
-        continue;
-      }
-      if (candidateEnd === existingEnd) {
-        if (new Date(e.filed) > new Date(existing.filed)) {
-          byYear.set(year, candidate);
-        }
+      const existing = byYear.get(year);
+      if (!existing || isMoreRecent(row, existing)) {
+        byYear.set(year, row);
       }
     }
   }
 
-  const rows = Array.from(byYear.values())
-    .map(({ conceptName: _c, ...row }) => row)
-    .sort((a, b) => a.fy - b.fy);
-
-  return { rows, conceptName: primaryName, label: primaryLabel };
+  const rows = Array.from(byYear.values()).sort((a, b) => a.fy - b.fy);
+  return {
+    rows,
+    conceptName: concepts[0].name,
+    label: concepts[0].concept.label ?? null,
+  };
 };

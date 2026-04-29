@@ -17,40 +17,27 @@ export default function StatTiles() {
 
     const sorted = [...rows].sort((a, b) => a.fy - b.fy);
     const latest = sorted[sorted.length - 1];
-    const prev = sorted.length >= 2 ? sorted[sorted.length - 2] : null;
+    const prev = sorted[sorted.length - 2];
+    const peak = sorted.reduce((a, b) => (b.value > a.value ? b : a));
     const yoy = prev && prev.value !== 0 ? (latest.value - prev.value) / Math.abs(prev.value) : null;
-    const peak = sorted.reduce((a, b) => (b.value > a.value ? b : a), sorted[0]);
 
-    return {
-      latestValue: latest.value,
-      latestUnit: latest.unit,
-      latestFy: latest.fy,
-      yoy,
-      peakValue: peak.value,
-      peakFy: peak.fy,
-      peakUnit: peak.unit,
-      count: rows.length,
-    };
+    return { latest, peak, yoy, count: rows.length };
   }, [data, activeMetric, yearRange]);
 
   if (!stats) return null;
 
+  const { latest, peak, yoy, count } = stats;
+
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Tile
-        label={`Latest (FY ${stats.latestFy})`}
-        value={formatLargeNumber(stats.latestValue, stats.latestUnit)}
-      />
+      <Tile label={`Latest (FY ${latest.fy})`} value={formatLargeNumber(latest.value, latest.unit)} />
       <Tile
         label="Year-over-year"
-        value={stats.yoy === null ? "—" : formatPercent(stats.yoy)}
-        accent={stats.yoy === null ? "neutral" : stats.yoy >= 0 ? "positive" : "negative"}
+        value={yoy === null ? "—" : formatPercent(yoy)}
+        accent={yoy === null ? "neutral" : yoy >= 0 ? "positive" : "negative"}
       />
-      <Tile
-        label={`Peak (FY ${stats.peakFy})`}
-        value={formatLargeNumber(stats.peakValue, stats.peakUnit)}
-      />
-      <Tile label="Reporting periods" value={String(stats.count)} />
+      <Tile label={`Peak (FY ${peak.fy})`} value={formatLargeNumber(peak.value, peak.unit)} />
+      <Tile label="Reporting periods" value={String(count)} />
     </div>
   );
 }

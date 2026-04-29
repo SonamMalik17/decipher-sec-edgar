@@ -26,11 +26,8 @@ export default function MetricChart({ rows, label }: Props) {
     );
   }
 
-  const data = rows.map((r) => ({
-    fy: String(r.fy),
-    value: r.value,
-    unit: r.unit,
-  }));
+  const unit = rows[0].unit;
+  const data = rows.map((r) => ({ fy: String(r.fy), value: r.value }));
 
   return (
     <div className="h-72 w-full">
@@ -52,25 +49,11 @@ export default function MetricChart({ rows, label }: Props) {
           />
           <Tooltip
             cursor={{ fill: "rgba(16,185,129,0.08)" }}
-            contentStyle={{
-              border: "1px solid #e2e8f0",
-              borderRadius: 8,
-              fontSize: 13,
-            }}
-            formatter={(value, _name, item) => {
-              const numeric = typeof value === "number" ? value : Number(value);
-              const unit =
-                (item as { payload?: { unit?: string } } | undefined)?.payload?.unit ?? "USD";
-              return [formatFullCurrency(numeric, unit), label];
-            }}
+            contentStyle={{ border: "1px solid #e2e8f0", borderRadius: 8, fontSize: 13 }}
+            formatter={(v) => [formatFullCurrency(Number(v), unit), label]}
             labelFormatter={(v) => `FY ${v}`}
           />
-          <Bar
-            dataKey="value"
-            fill="#10b981"
-            radius={[6, 6, 0, 0]}
-            maxBarSize={64}
-          />
+          <Bar dataKey="value" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={64} />
         </BarChart>
       </ResponsiveContainer>
     </div>
