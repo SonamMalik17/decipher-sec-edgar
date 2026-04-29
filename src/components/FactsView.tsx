@@ -101,9 +101,7 @@ export default function FactsView() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <MetricTabs />
-        <div className="flex items-center gap-2">
-          <ExportButton />
-        </div>
+        <ExportButton />
       </div>
 
       {allRowsCount === 0 ? (

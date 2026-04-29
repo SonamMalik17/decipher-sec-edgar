@@ -32,8 +32,9 @@ export default function Home() {
             Look up any U.S. public company&apos;s financials
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Search by ticker or name to pull annual revenue, total assets, and total liabilities
-            straight from SEC EDGAR XBRL filings. Compare across years and export to CSV.
+            Search by ticker, name, or CIK to pull annual revenue, total assets, and total
+            liabilities straight from SEC EDGAR XBRL filings. Compare across years and export
+            to CSV.
           </p>
           <div className="mt-5 max-w-2xl">
             <SearchBar />

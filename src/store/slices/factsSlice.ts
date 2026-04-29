@@ -62,13 +62,6 @@ const factsSlice = createSlice({
     setYearRange(state, action: PayloadAction<[number, number] | null>) {
       state.yearRange = action.payload;
     },
-    clearFacts(state) {
-      state.selected = null;
-      state.data = null;
-      state.status = "idle";
-      state.error = null;
-      state.yearRange = null;
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -93,7 +86,6 @@ const factsSlice = createSlice({
   },
 });
 
-export const { selectCompany, setActiveMetric, setYearRange, clearFacts } =
-  factsSlice.actions;
+export const { selectCompany, setActiveMetric, setYearRange } = factsSlice.actions;
 
 export default factsSlice.reducer;
