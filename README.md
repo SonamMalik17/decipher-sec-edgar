@@ -19,9 +19,9 @@ a chart + filings table.
 
 ## Features
 
-- Search by ticker (`AAPL`) or company name (`Apple Inc.`) with keyboard
-  navigation and a CIK-aware autocomplete sourced from
-  `https://www.sec.gov/files/company_tickers.json`.
+- Search by ticker (`AAPL`), company name (`Apple Inc.`), or CIK number
+  (`320193` or zero-padded `0000320193`) with keyboard navigation, sourced
+  from `https://www.sec.gov/files/company_tickers.json`.
 - Toggle between **Revenue / Total Assets / Total Liabilities**, picking the
   best matching us-gaap concept (e.g. `Revenues` falls back to
   `RevenueFromContractWithCustomerExcludingAssessedTax`).
@@ -97,11 +97,15 @@ src/
 
 The app is a standard Next.js App Router project, so it deploys cleanly to:
 
-- **Vercel** — `Framework preset: Next.js`. Add `SEC_USER_AGENT` in project
+- **Vercel** — `Framework preset: Next.js` (auto-detected via
+  [vercel.json](vercel.json)). Add `SEC_USER_AGENT` in project
   Environment Variables.
-- **Netlify** — works with the official Next.js runtime; same env var.
+- **Netlify** — [netlify.toml](netlify.toml) configures the official
+  `@netlify/plugin-nextjs` runtime. Same env var.
 - **Render** — choose "Web Service" → Node, build `npm run build`, start
   `npm run start`.
+
+`.env.example` ships with the only env var the app reads.
 
 ## Known limitations
 

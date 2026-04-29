@@ -4,20 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { loadCompanies } from "@/store/slices/companiesSlice";
 import { loadFacts, selectCompany } from "@/store/slices/factsSlice";
+import { rankCompanies } from "@/lib/search";
 import type { Company } from "@/types/sec";
 
 const MAX_RESULTS = 8;
-
-const matchScore = (q: string, c: Company) => {
-  const ticker = c.ticker.toUpperCase();
-  const title = c.title.toUpperCase();
-  if (ticker === q) return 0;
-  if (ticker.startsWith(q)) return 1;
-  if (title.startsWith(q)) return 2;
-  if (ticker.includes(q)) return 3;
-  if (title.includes(q)) return 4;
-  return 5;
-};
 
 export default function SearchBar() {
   const dispatch = useAppDispatch();
@@ -45,17 +35,10 @@ export default function SearchBar() {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const results = useMemo(() => {
-    const q = query.trim().toUpperCase();
-    if (!q || list.length === 0) return [];
-    const scored = list
-      .map((c) => ({ c, s: matchScore(q, c) }))
-      .filter((x) => x.s < 5)
-      .sort((a, b) => a.s - b.s || a.c.title.length - b.c.title.length)
-      .slice(0, MAX_RESULTS)
-      .map((x) => x.c);
-    return scored;
-  }, [query, list]);
+  const results = useMemo(
+    () => rankCompanies(query, list, MAX_RESULTS),
+    [query, list]
+  );
 
   const pick = (c: Company) => {
     setQuery(`${c.ticker} — ${c.title}`);
@@ -83,7 +66,7 @@ export default function SearchBar() {
   const placeholder =
     status === "loading"
       ? "Loading SEC company list…"
-      : "Search by ticker (AAPL) or company name (Apple Inc.)";
+      : "Search by ticker (AAPL), name (Apple Inc.), or CIK (320193)";
 
   return (
     <div className="w-full" ref={wrapRef}>
